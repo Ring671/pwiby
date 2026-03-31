@@ -1,0 +1,108 @@
+import tkinter as tk
+from tkinter import scrolledtext
+from openai import OpenAI
+
+# 🔑 API (OpenRouter + Llama)
+client = OpenAI(
+    api_key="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",
+    base_url="https://openrouter.ai/api/v1"
+)
+
+# Colors
+BG_COLOR = "#0f1720"
+CHAT_BG = "#071a12"
+USER_COLOR = "#22c55e"
+BOT_COLOR = "#4ade80"
+TEXT_COLOR = "#e5e7eb"
+ENTRY_BG = "#022c22"
+BUTTON_COLOR = "#16a34a"
+
+# AI response
+def get_ai_response(user_input):
+    try:
+        response = client.chat.completions.create(
+            model="meta-llama/llama-3-8b-instruct",
+            messages=[
+                {"role": "system", "content": "You are Ring+, a friendly AI assistant."},
+                {"role": "user", "content": user_input}
+            ]
+        )
+        return response.choices[0].message.content.strip()
+    except Exception as e:
+        return f"Error: {e}"
+
+# Send message
+def send_message(event=None):
+    user_text = entry_box.get().strip()
+    if not user_text:
+        return
+
+    add_message("You", user_text, "user")
+    entry_box.delete(0, tk.END)
+    root.update()
+
+    add_message("Ring+", "Typing...", "bot")
+    root.update()
+
+    reply = get_ai_response(user_text)
+
+    # Remove "Typing..."
+    chat_area.config(state=tk.NORMAL)
+    chat_area.delete("end-3l", "end-1l")
+    chat_area.config(state=tk.DISABLED)
+
+    add_message("Ring+", reply, "bot")
+
+# Add message
+def add_message(sender, message, tag):
+    chat_area.config(state=tk.NORMAL)
+    chat_area.insert(tk.END, f"{sender}: {message}\n\n", tag)
+    chat_area.config(state=tk.DISABLED)
+    chat_area.yview(tk.END)
+
+# UI setup
+root = tk.Tk()
+root.title("Ring+ AI")
+root.geometry("500x600")
+root.configure(bg=BG_COLOR)
+
+# Chat area
+chat_area = scrolledtext.ScrolledText(
+    root,
+    wrap=tk.WORD,
+    font=("Segoe UI", 12),
+    bg=CHAT_BG,
+    fg=TEXT_COLOR,
+    insertbackground="white",
+    padx=10,
+    pady=10
+)
+chat_area.pack(fill="both", expand=True, padx=10, pady=10)
+chat_area.config(state=tk.DISABLED)
+
+# Styles
+chat_area.tag_config("user", foreground=USER_COLOR)
+chat_area.tag_config("bot", foreground=BOT_COLOR)
+
+# Input
+entry_box = tk.Entry(
+    root,
+    font=("Segoe UI", 14),
+    bg=ENTRY_BG,
+    fg="white",
+    insertbackground="white"
+)
+entry_box.pack(fill="x", padx=10, pady=(0, 10))
+entry_box.bind("<Return>", send_message)
+
+# Button
+send_button = tk.Button(
+    root,
+    text="Send",
+    command=send_message,
+    bg=BUTTON_COLOR,
+    fg="white"
+)
+send_button.pack(pady=(0, 10))
+
+root.mainloop()
